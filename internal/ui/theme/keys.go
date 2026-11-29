@@ -22,7 +22,9 @@ var Keys = struct {
 	Cancel:        key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "cancel query / quit")),
 	Quit:          key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "quit")),
 
-	Run:      key.NewBinding(key.WithKeys("f5", "ctrl+e"), key.WithHelp("f5 / ctrl+e", "run statement at cursor (or selection)")),
+	// ctrl+enter needs a terminal with the kitty keyboard protocol or
+	// modifyOtherKeys (Bubble Tea requests both); f5 / ctrl+e work everywhere.
+	Run:      key.NewBinding(key.WithKeys("ctrl+enter", "f5", "ctrl+e"), key.WithHelp("ctrl+enter / f5", "run statement at cursor (or selection)")),
 	Complete: key.NewBinding(key.WithKeys("ctrl+space", "tab"), key.WithHelp("tab / ctrl+space", "autocomplete")),
 
 	TreeToggle: key.NewBinding(key.WithKeys("enter", "space"), key.WithHelp("enter / space", "expand / collapse")),

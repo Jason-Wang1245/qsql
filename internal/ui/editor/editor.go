@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode"
 
+	bkey "charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
@@ -365,13 +366,15 @@ func (m Model) handleKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		}
 	}
 
-	switch key {
-	case "f5", "ctrl+e":
+	if bkey.Matches(k, theme.Keys.Run) {
 		m.comp = nil
 		if sql := m.CurrentSQL(); sql != "" {
 			return m, func() tea.Msg { return RunMsg{SQL: sql} }
 		}
 		return m, nil
+	}
+
+	switch key {
 	case "ctrl+space":
 		m.openCompletion(true)
 		return m, nil

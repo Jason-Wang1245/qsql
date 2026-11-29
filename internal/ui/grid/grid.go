@@ -521,7 +521,7 @@ func (m Model) body(w, h int) string {
 	case m.err != "" && m.res == nil:
 		return theme.Err.Render(ansi.Wrap(m.err, w, " "))
 	case m.res == nil:
-		return theme.Faint.Render("Write a query above and press F5 (or ctrl+e) to run the statement under the cursor.")
+		return theme.Faint.Render("Write a query above and press ctrl+enter (or F5) to run the statement under the cursor.")
 	}
 	var footer string
 	if m.err != "" {

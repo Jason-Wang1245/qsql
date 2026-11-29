@@ -145,3 +145,20 @@ func TestCompletionNeverCoversCursorLine(t *testing.T) {
 }
 
 func ansiStrip(s string) string { return ansi.Strip(s) }
+
+func TestCtrlEnterRuns(t *testing.T) {
+	m := typeText(newEd(), "select 1;\nselect 2")
+	m.Complete = func(sqlutil.Context) []Item { return []Item{{Label: "select_x"}} }
+	m.openCompletion(true) // an open popup must not swallow ctrl+enter
+	before := m.Value()
+	m, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter, Mod: tea.ModCtrl})
+	if cmd == nil {
+		t.Fatal("ctrl+enter did not run")
+	}
+	if r := cmd().(RunMsg); r.SQL != "select 2" {
+		t.Fatalf("run sql = %q", r.SQL)
+	}
+	if m.Value() != before || m.comp != nil {
+		t.Fatalf("ctrl+enter changed buffer or left popup open: %q", m.Value())
+	}
+}

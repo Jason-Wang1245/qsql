@@ -529,7 +529,7 @@ func (m Model) View() string {
 func (m Model) statusBar() string {
 	conn := theme.OK.Render("●") + " " + m.cfg.Name +
 		theme.Faint.Render(fmt.Sprintf("  %s@%s:%d/%s", m.cfg.User, m.cfg.Host, m.cfg.Port, m.cfg.Database))
-	right := theme.Faint.Render("["+paneNames[m.focus]+"]  ") + theme.Hint("f1", "help", "f5", "run", "ctrl+b", "sidebar", "f6", "pane", "ctrl+q", "disconnect")
+	right := theme.Faint.Render("["+paneNames[m.focus]+"]  ") + theme.Hint("f1", "help", "ctrl+enter", "run", "ctrl+b", "sidebar", "f6", "pane", "ctrl+q", "disconnect")
 	mid := m.status
 	gap := m.width - lipgloss.Width(conn) - lipgloss.Width(right) - 4
 	if gap < lipgloss.Width(mid)+2 {

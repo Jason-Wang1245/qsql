@@ -25,7 +25,7 @@ The Help overlay (`f1`, or `?` outside the editor) is generated from `internal/u
 |         | `f6` / `shift+tab`, `alt+1/2/3` | cycle panes / jump to a pane |
 |         | `ctrl+c` | cancel running query, otherwise quit |
 |         | `ctrl+q` | disconnect |
-| Editor  | `f5` / `ctrl+e` | run the statement under the cursor (or the selection) |
+| Editor  | `ctrl+enter` / `f5` / `ctrl+e` | run the statement under the cursor (or the selection); `ctrl+enter` needs a terminal that reports it, see below |
 |         | `tab` / `ctrl+space` | autocomplete (it also opens while you type and after `.`) |
 |         | `ctrl+z` / `ctrl+y`, `ctrl+a`, `shift+arrows` | undo/redo, select all, select |
 | Sidebar | `enter`, `/`, `s`, `r` | expand, filter, `SELECT *` the table, reload |
@@ -35,6 +35,8 @@ The Help overlay (`f1`, or `?` outside the editor) is generated from `internal/u
 |         | `y` | show the full cell value |
 
 A result can be edited only if every column comes straight from one table and that table's primary key columns are all in the result. Otherwise the footer says why the result is read-only. Edits are sent as literals, so PostgreSQL handles type conversion. Every UPDATE or DELETE must affect exactly one row, or the whole batch rolls back.
+
+`ctrl+enter` works in terminals that support the kitty keyboard protocol or xterm's modifyOtherKeys: kitty, Ghostty, WezTerm, foot, Alacritty, iTerm2, xterm and Windows Terminal. macOS Terminal.app sends `ctrl+enter` as plain Enter, so use `f5` or `ctrl+e` there.
 
 Results stop at 1000 rows; use `LIMIT` for big tables. Queries run on one dedicated session, so `SET`, temp tables and manual `BEGIN` carry over from one statement to the next.
 
