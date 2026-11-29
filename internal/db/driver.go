@@ -48,6 +48,10 @@ type Dialect interface {
 	Keywords() []string
 	LexerName() string
 	DefaultSchema() string
+	// AcceptsEmptyString reports whether '' is a valid value for a column of
+	// type typ (true for text-like types). Where it isn't, an empty cell edit
+	// is treated as NULL.
+	AcceptsEmptyString(typ string) bool
 }
 
 type Schema struct {

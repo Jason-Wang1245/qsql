@@ -71,6 +71,12 @@ type Model struct {
 	notice     string
 	Preview    Previewer
 	committing bool
+
+	// AcceptsEmpty reports whether '' is valid for a column type; when it
+	// isn't, an empty edit stages NULL. Nil means every type accepts ''.
+	AcceptsEmpty func(typ string) bool
+	editWasNull  bool // the cell being edited was NULL when the editor opened
+	editTouched  bool // the user changed the editor's text
 }
 
 func New() Model {
@@ -314,6 +320,7 @@ func (m Model) startEdit() (Model, tea.Cmd) {
 	v, _ := m.cellValue(m.row, m.col)
 	m.input.SetValue("")
 	m.input.Placeholder = ""
+	m.editWasNull, m.editTouched = v == nil, false
 	if v != nil {
 		m.input.SetValue(*v)
 	} else {
@@ -332,7 +339,9 @@ func (m Model) updateEdit(msg tea.Msg) (Model, tea.Cmd) {
 			m.input.Blur()
 			return m, nil
 		case k.String() == "enter":
-			m.stage(m.row, m.col, db.Str(m.input.Value()))
+			if v, ok := m.editResult(); ok {
+				m.stage(m.row, m.col, v)
+			}
 			m.mode = modeNormal
 			m.input.Blur()
 			return m, nil
@@ -343,9 +352,33 @@ func (m Model) updateEdit(msg tea.Msg) (Model, tea.Cmd) {
 			return m, nil
 		}
 	}
+	before := m.input.Value()
 	var cmd tea.Cmd
 	m.input, cmd = m.input.Update(msg)
+	if m.input.Value() != before {
+		m.editTouched = true
+	}
 	return m, cmd
+}
+
+func (m Model) acceptsEmpty(typ string) bool {
+	return m.AcceptsEmpty == nil || m.AcceptsEmpty(typ)
+}
+
+// editResult decides what pressing enter in the cell editor stages. ok is
+// false when nothing should be staged.
+//   - an empty box on a type that rejects ” (uuid, int, timestamp…) → NULL
+//   - a NULL cell confirmed without typing anything → stays NULL
+//   - otherwise the text as typed (” included, for text-like types)
+func (m Model) editResult() (db.Value, bool) {
+	val := m.input.Value()
+	switch {
+	case val == "" && !m.acceptsEmpty(m.res.Columns[m.col].Type):
+		return nil, true
+	case val == "" && m.editWasNull && !m.editTouched:
+		return nil, false
+	}
+	return db.Str(val), true
 }
 
 func eq(a, b db.Value) bool {
@@ -601,6 +634,9 @@ func (m Model) body(w, h int) string {
 		col := m.res.Columns[m.col]
 		footer = theme.KeyHint.Render("edit "+col.Name) + theme.Faint.Render(" ("+col.Type+") ") +
 			m.input.View() + "  " + theme.Hint("enter", "stage", "ctrl+n", "NULL", "esc", "cancel")
+		if !m.acceptsEmpty(col.Type) {
+			footer += theme.Faint.Render("  (empty = NULL)")
+		}
 	}
 	lines = append(lines[:min(len(lines), h-1)], ansi.Truncate(footer, w, "…"))
 	return strings.Join(lines, "\n")

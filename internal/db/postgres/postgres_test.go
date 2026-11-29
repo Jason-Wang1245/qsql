@@ -62,3 +62,17 @@ func TestStatementSQL(t *testing.T) {
 		t.Fatalf("preview = %q", got)
 	}
 }
+
+func TestAcceptsEmptyString(t *testing.T) {
+	d := Dialect{}
+	for typ, want := range map[string]bool{
+		"text": true, "character varying(20)": true, "varchar": true, "character(3)": true, "bpchar": true,
+		"public.citext": true, "bytea": true, "name": true,
+		"uuid": false, "integer": false, "int4": false, "timestamp with time zone": false, "jsonb": false,
+		"boolean": false, "numeric(10,2)": false, "text[]": false, "character varying(20)[]": false,
+	} {
+		if got := d.AcceptsEmptyString(typ); got != want {
+			t.Errorf("AcceptsEmptyString(%q) = %v, want %v", typ, got, want)
+		}
+	}
+}

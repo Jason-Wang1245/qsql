@@ -84,6 +84,7 @@ func New(conn db.Conn, cfg db.ConnConfig) Model {
 	editor.LexerName = m.cat.dialect.LexerName()
 	m.editor.Complete = m.cat.complete
 	m.grid.Preview = conn.Preview
+	m.grid.AcceptsEmpty = m.cat.dialect.AcceptsEmptyString
 	m.editor.Focus()
 	m.status = theme.OK.Render("connected")
 	return m

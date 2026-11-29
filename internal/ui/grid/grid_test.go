@@ -138,3 +138,79 @@ func TestViewSizes(t *testing.T) {
 		_ = m.View()
 	}
 }
+
+// uuidGrid has a NULL and a non-NULL uuid cell plus a NULL text cell.
+func uuidGrid() Model {
+	m := New()
+	m.SetSize(80, 12)
+	m.Focus()
+	m.AcceptsEmpty = func(typ string) bool { return typ == "text" }
+	m.SetResult("select", &db.Result{
+		HasRows: true,
+		Columns: []db.Column{{Name: "id", PK: true, Type: "integer"}, {Name: "ref", Type: "uuid"}, {Name: "note", Type: "text"}},
+		Rows: [][]db.Value{
+			{db.Str("1"), nil, nil},
+			{db.Str("2"), db.Str("6f1c2a8e-0000-4000-8000-000000000000"), db.Str("hi")},
+		},
+		Source: &db.TableRef{Schema: "public", Name: "t"}, PKIdx: []int{0},
+	})
+	return m
+}
+
+func typeInto(m Model, s string) Model {
+	for _, r := range s {
+		m, _ = m.Update(tea.KeyPressMsg{Code: r, Text: string(r)})
+	}
+	return m
+}
+
+func TestNullCellConfirmedUntouchedStaysNull(t *testing.T) {
+	m := uuidGrid()
+	m = press(m, "right", "e", "enter") // NULL uuid
+	m = press(m, "right", "e", "enter") // NULL text
+	if m.Pending() != 0 {
+		t.Fatalf("pending = %d, changes = %+v", m.Pending(), m.Changes())
+	}
+}
+
+func TestEmptyUUIDBecomesNull(t *testing.T) {
+	m := uuidGrid()
+	m = press(m, "down", "right", "e")
+	m.input.SetValue("") // user cleared the box
+	m = press(m, "enter")
+	ch := m.Changes()
+	if len(ch) != 1 || ch[0].NewValue != nil {
+		t.Fatalf("want one NULL update, got %+v", ch)
+	}
+	// typing then deleting on a NULL uuid cell is still NULL, never ''
+	m = uuidGrid()
+	m = press(m, "right", "e")
+	m = typeInto(m, "x")
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
+	m = press(m, "enter")
+	if m.Pending() != 0 {
+		t.Fatalf("NULL uuid edited back to empty should stay NULL, got %+v", m.Changes())
+	}
+}
+
+func TestTextEmptyStringStillPossible(t *testing.T) {
+	m := uuidGrid()
+	// clearing a non-NULL text value stages ''
+	m = press(m, "down", "right", "right", "e")
+	m.input.SetValue("")
+	m = press(m, "enter")
+	ch := m.Changes()
+	if len(ch) != 1 || ch[0].NewValue == nil || *ch[0].NewValue != "" {
+		t.Fatalf("want '' update, got %+v", ch)
+	}
+	// on a NULL text cell, typing then deleting deliberately stages ''
+	m = uuidGrid()
+	m = press(m, "right", "right", "e")
+	m = typeInto(m, "x")
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyBackspace})
+	m = press(m, "enter")
+	ch = m.Changes()
+	if len(ch) != 1 || ch[0].NewValue == nil || *ch[0].NewValue != "" {
+		t.Fatalf("want '' update on touched NULL text cell, got %+v", ch)
+	}
+}

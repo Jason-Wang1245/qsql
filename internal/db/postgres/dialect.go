@@ -18,6 +18,28 @@ func QuoteLiteral(s string) string {
 func (Dialect) LexerName() string     { return "postgresql" }
 func (Dialect) DefaultSchema() string { return "public" }
 
+// textTypes are base types for which ” is a valid literal.
+var textTypes = map[string]bool{
+	"text": true, "character varying": true, "varchar": true, "character": true, "char": true,
+	"bpchar": true, "\"char\"": true, "name": true, "citext": true, "bytea": true,
+}
+
+// AcceptsEmptyString takes a type name as format_type or the pgx type map
+// spells it, e.g. "character varying(20)", "public.citext" or "uuid".
+func (Dialect) AcceptsEmptyString(typ string) bool {
+	t := strings.ToLower(strings.TrimSpace(typ))
+	if strings.HasSuffix(t, "[]") {
+		return false // arrays need '{}'
+	}
+	if i := strings.IndexByte(t, '('); i >= 0 {
+		t = strings.TrimSpace(t[:i]) // drop length modifiers
+	}
+	if i := strings.LastIndexByte(t, '.'); i >= 0 {
+		t = t[i+1:] // drop schema qualifier
+	}
+	return textTypes[t]
+}
+
 func (Dialect) Keywords() []string { return keywords }
 
 var keywords = strings.Fields(`

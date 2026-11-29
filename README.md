@@ -34,7 +34,7 @@ The Help overlay (`f1`, or `?` outside the editor) is generated from `internal/u
 |         | `ctrl+s`, `ctrl+z`, `esc esc` | commit (shows the SQL first), undo, discard |
 |         | `y` | show the full cell value |
 
-A result can be edited only if every column comes straight from one table and that table's primary key columns are all in the result. Otherwise the footer says why the result is read-only. Edits are sent as literals, so PostgreSQL handles type conversion. Every UPDATE or DELETE must affect exactly one row, or the whole batch rolls back.
+A result can be edited only if every column comes straight from one table and that table's primary key columns are all in the result. Otherwise the footer says why the result is read-only. Edits are sent as literals, so PostgreSQL handles type conversion. Leaving the edit box empty means NULL for types that can't hold an empty string (uuid, numbers, dates, json…). For text columns it means `''`, except that opening a NULL cell and pressing enter without typing leaves it NULL. Every UPDATE or DELETE must affect exactly one row, or the whole batch rolls back.
 
 `ctrl+enter` works in terminals that support the kitty keyboard protocol or xterm's modifyOtherKeys: kitty, Ghostty, WezTerm, foot, Alacritty, iTerm2, xterm and Windows Terminal. macOS Terminal.app sends `ctrl+enter` as plain Enter, so use `f5` or `ctrl+e` there.
 
