@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"qsql/internal/sqlutil"
 )
@@ -114,3 +115,33 @@ func TestViewRenders(t *testing.T) {
 	m.SetSize(3, 1)
 	_ = m.View()
 }
+
+// The popup must never cover the line being typed, wherever the cursor is.
+func TestCompletionNeverCoversCursorLine(t *testing.T) {
+	items := make([]Item, 20)
+	for i := range items {
+		items[i] = Item{Label: "users_" + string(rune('a'+i)), Kind: "table"}
+	}
+	for _, h := range []int{2, 4, 7, 12} {
+		for row := 0; row < h; row++ {
+			m := New()
+			m.SetSize(60, h)
+			m.Focus()
+			m.Complete = func(sqlutil.Context) []Item { return items }
+			m = typeText(m, strings.Repeat("\n", row)+"select * from us")
+			if m.comp == nil {
+				t.Fatalf("h=%d row=%d: popup not open", h, row)
+			}
+			plain := strings.Split(ansiStrip(m.View()), "\n")
+			if len(plain) != h {
+				t.Fatalf("h=%d row=%d: %d lines", h, row, len(plain))
+			}
+			cur := m.cur.row - m.top
+			if !strings.Contains(plain[cur], "select * from us") {
+				t.Fatalf("h=%d row=%d: cursor line covered: %q", h, row, plain[cur])
+			}
+		}
+	}
+}
+
+func ansiStrip(s string) string { return ansi.Strip(s) }

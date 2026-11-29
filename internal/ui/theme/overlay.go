@@ -11,10 +11,12 @@ func Overlay(base, over string, x, y int) string {
 	if y < 0 {
 		y = 0
 	}
-	c := lipgloss.NewCanvas(w, h)
-	c.Compose(lipgloss.NewLayer(base))
-	c.Compose(lipgloss.NewLayer(over).X(x).Y(y))
-	return c.Render()
+	// Layer.Draw ignores X/Y; only a Compositor positions layers.
+	comp := lipgloss.NewCompositor(
+		lipgloss.NewLayer(base),
+		lipgloss.NewLayer(over).X(x).Y(y).Z(1),
+	)
+	return lipgloss.NewCanvas(w, h).Compose(comp).Render()
 }
 
 // Center draws over centered on base.

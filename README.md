@@ -3,7 +3,7 @@
 A fast terminal SQL client built with Go and [Charm](https://charm.land) (Bubble Tea v2, Bubbles, Lip Gloss).
 It supports PostgreSQL today. The driver layer is pluggable, so other databases can be added later.
 
-- **Connection screen**: saved connections on the left and a form on the right (host, port, user, password, database, SSL mode). You can also paste a `postgres://` URL to fill the form in. Passwords go in the OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service). The connections file never holds them.
+- **Connection screen**: saved connections on the left and a form on the right (host, port, user, password, database, SSL mode). You can also paste a `postgres://` URL to fill the form in. Passwords go in the OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service). The connections file never holds them. If you leave the password empty, qsql asks for it each time you connect or test. That typed password is never saved, and you can just press enter for trust/peer auth or `.pgpass`.
 - **Workspace**: a schema sidebar you can toggle, a SQL editor with syntax highlighting and schema-aware autocomplete, and a results grid. In the grid you can edit cells and delete rows. Changes are staged and then committed in one transaction.
 
 ## Install / build

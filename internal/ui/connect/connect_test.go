@@ -41,3 +41,38 @@ func TestURLPasteSaveAndReload(t *testing.T) {
 		t.Fatalf("reload: inForm=%v sel=%d pw=%q", m2.inForm, m2.listSel, m2.inputs[fPassword].Value())
 	}
 }
+
+func TestEmptyPasswordPrompts(t *testing.T) {
+	keyring.MockInit()
+	store, _ := config.Open(filepath.Join(t.TempDir(), "c.json"))
+	m := New(store, postgres.Driver{})
+	m.SetSize(100, 30)
+	m, _ = m.Update(tea.PasteMsg{Content: "postgres://bob@127.0.0.1:1/shop?sslmode=disable"})
+	m, _ = m.Update(tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	if saved := store.List(); len(saved) != 1 || store.Password(saved[0].ID) != "" {
+		t.Fatal("expected saved connection without password")
+	}
+	m, cmd := m.Update(tea.KeyPressMsg{Code: 'o', Mod: tea.ModCtrl})
+	if !m.prompting || m.busy != "" {
+		t.Fatalf("expected password prompt, prompting=%v busy=%q", m.prompting, m.busy)
+	}
+	_ = cmd
+	if !strings.Contains(ansi.Strip(m.View()), "Password") {
+		t.Fatal("prompt not rendered")
+	}
+	m, _ = m.Update(tea.PasteMsg{Content: "typed-pw"})
+	m, cmd = m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if m.prompting || m.busy == "" || cmd == nil {
+		t.Fatalf("expected dial after prompt, prompting=%v busy=%q", m.prompting, m.busy)
+	}
+	if m.inputs[fPassword].Value() != "" || store.Password(store.List()[0].ID) != "" {
+		t.Fatal("prompted password must not be stored")
+	}
+	// esc cancels the prompt
+	m.busy = ""
+	m, _ = m.Update(tea.KeyPressMsg{Code: 't', Mod: tea.ModCtrl})
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
+	if m.prompting || m.busy != "" {
+		t.Fatal("esc should cancel the prompt")
+	}
+}

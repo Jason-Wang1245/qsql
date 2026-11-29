@@ -132,11 +132,34 @@ var kindStyle = map[string]lipgloss.Style{
 	"schema":  lipgloss.NewStyle().Foreground(lipgloss.Color("#7DCFFF")),
 }
 
+// overlayCompletion draws the popup below the cursor line, or above it when
+// there is more room there. It never covers the line being typed: the number
+// of visible items shrinks to fit the space available.
 func (m Model) overlayCompletion(view string, gw int) string {
 	c := m.comp
-	end := min(c.offset+compVisible, len(c.items))
+	line := m.cur.row - m.top // cursor line within the view
+	below, above := m.height-line-1, line
+	avail := max(below, above)
+	if avail <= 0 {
+		return view
+	}
+	visible := min(compVisible, len(c.items), avail)
+	showCount := len(c.items) > visible && visible < avail // room for the "n/m" row
+	if len(c.items) > visible && !showCount && visible > 1 && visible == avail && avail >= 3 {
+		visible-- // trade one item row for the counter when the list is clipped
+		showCount = true
+	}
+	offset := min(c.offset, len(c.items)-visible)
+	if c.sel < offset {
+		offset = c.sel
+	}
+	if c.sel >= offset+visible {
+		offset = c.sel - visible + 1
+	}
+	end := offset + visible
+
 	labelW, kindW := 0, 0
-	for _, it := range c.items[c.offset:end] {
+	for _, it := range c.items[offset:end] {
 		labelW = max(labelW, lipgloss.Width(it.Label))
 		kindW = max(kindW, len(it.Kind))
 	}
@@ -144,7 +167,7 @@ func (m Model) overlayCompletion(view string, gw int) string {
 	box := lipgloss.NewStyle().Background(lipgloss.Color("#24283B"))
 	sel := lipgloss.NewStyle().Background(theme.CursorBg).Bold(true)
 	var rows []string
-	for i := c.offset; i < end; i++ {
+	for i := offset; i < end; i++ {
 		it := c.items[i]
 		label := it.Label
 		if lipgloss.Width(label) > labelW {
@@ -158,7 +181,7 @@ func (m Model) overlayCompletion(view string, gw int) string {
 		rows = append(rows, st.Render(" "+label+strings.Repeat(" ", labelW-lipgloss.Width(label))+" ")+
 			k.Render(padRight(it.Kind, kindW)+" "))
 	}
-	if len(c.items) > compVisible {
+	if showCount {
 		rows = append(rows, box.Foreground(theme.Muted).Render(padRight(
 			" "+itoa(c.sel+1)+"/"+itoa(len(c.items)), labelW+kindW+3)))
 	}
@@ -166,17 +189,14 @@ func (m Model) overlayCompletion(view string, gw int) string {
 	h := len(rows)
 	w := lipgloss.Width(popup)
 	x := gw + (m.cur.col - c.prefixLen - m.left)
-	y := m.cur.row - m.top + 1
-	if y+h > m.height {
-		y = m.cur.row - m.top - h
-	}
-	if y < 0 {
-		y = 0
+	y := line + 1
+	if h > below {
+		y = line - h
 	}
 	if x+w > m.width {
 		x = m.width - w
 	}
-	return theme.Overlay(view, popup, x, y)
+	return theme.Overlay(view, popup, max(x, 0), max(y, 0))
 }
 
 func padRight(s string, w int) string {

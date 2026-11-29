@@ -65,6 +65,12 @@ type Model struct {
 	status     string
 	confirmDel bool
 
+	// password prompt shown on connect/test when the saved password is empty
+	prompting  bool
+	prompt     textinput.Model
+	promptCfg  db.ConnConfig
+	promptTest bool
+
 	width, height int
 }
 
@@ -83,6 +89,12 @@ func New(store *config.Store, driver db.Driver) Model {
 	m.inputs[fUser].Placeholder = "postgres"
 	m.inputs[fPassword].EchoMode = textinput.EchoPassword
 	m.inputs[fPassword].EchoCharacter = '•'
+	m.inputs[fPassword].Placeholder = "leave empty to be asked on connect"
+	m.prompt = textinput.New()
+	m.prompt.Prompt = ""
+	m.prompt.EchoMode = textinput.EchoPassword
+	m.prompt.EchoCharacter = '•'
+	m.prompt.SetWidth(36)
 	m.inputs[fDatabase].Placeholder = "postgres"
 	m.saved = store.List()
 	if len(m.saved) > 0 {
@@ -183,6 +195,18 @@ func (m *Model) open(test bool) tea.Cmd {
 		m.status = theme.Err.Render(err.Error())
 		return nil
 	}
+	if c.Password == "" {
+		// ask now; the typed password is used for this connection only
+		m.prompting, m.promptCfg, m.promptTest = true, c, test
+		m.prompt.SetValue("")
+		m.status = ""
+		return m.prompt.Focus()
+	}
+	return m.dial(c, test)
+}
+
+// dial opens (or test-opens) a connection asynchronously.
+func (m *Model) dial(c db.ConnConfig, test bool) tea.Cmd {
 	if test {
 		m.busy = "Testing connection…"
 	} else {
@@ -250,6 +274,11 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		}
 		return m, func() tea.Msg { return ConnectedMsg{Conn: msg.conn, Cfg: msg.cfg} }
 	case tea.PasteMsg:
+		if m.prompting {
+			var cmd tea.Cmd
+			m.prompt, cmd = m.prompt.Update(msg)
+			return m, cmd
+		}
 		if m.inForm && m.field != fSSL {
 			var cmd tea.Cmd
 			m.inputs[m.field], cmd = m.inputs[m.field].Update(msg)
@@ -261,6 +290,9 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 	case tea.KeyPressMsg:
 		if m.busy != "" {
 			return m, nil
+		}
+		if m.prompting {
+			return m.updatePrompt(msg)
 		}
 		if m.confirmDel {
 			m.confirmDel = false
@@ -299,6 +331,26 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.updateList(msg)
 	}
 	return m, nil
+}
+
+func (m Model) updatePrompt(k tea.KeyPressMsg) (Model, tea.Cmd) {
+	switch k.String() {
+	case "esc":
+		m.prompting = false
+		m.prompt.Blur()
+		m.status = theme.Faint.Render("cancelled")
+		return m, nil
+	case "enter":
+		m.prompting = false
+		m.prompt.Blur()
+		c := m.promptCfg
+		c.Password = m.prompt.Value() // may stay empty (trust / peer auth, .pgpass)
+		m.prompt.SetValue("")
+		return m, m.dial(c, m.promptTest)
+	}
+	var cmd tea.Cmd
+	m.prompt, cmd = m.prompt.Update(k)
+	return m, cmd
 }
 
 func (m *Model) selectList() {
@@ -485,7 +537,15 @@ func (m Model) View() string {
 		hints = theme.Hint("↑↓", "select", "enter", "connect", "e/tab", "edit", "ctrl+n", "new", "x", "delete", "ctrl+c", "quit")
 	}
 	page := lipgloss.JoinVertical(lipgloss.Left, head, "", body, "", status, hints)
-	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, page)
+	screen := lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, page)
+	if m.prompting {
+		c := m.promptCfg
+		box := theme.Title.Render("Password") + "\n" +
+			theme.Faint.Render(ansi.Truncate(fmt.Sprintf("%s@%s:%d/%s", c.User, c.Host, c.Port, c.Database), 40, "…")) + "\n\n" +
+			m.prompt.View() + "\n\n" + theme.Hint("enter", "connect", "esc", "cancel")
+		screen = theme.Center(screen, theme.Modal.Width(44).Render(box))
+	}
+	return screen
 }
 
 func firstLine(s string) string {

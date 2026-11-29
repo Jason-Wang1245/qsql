@@ -521,7 +521,7 @@ func (m Model) View() string {
 	}
 	screen := lipgloss.JoinVertical(lipgloss.Left, main, m.statusBar())
 	if m.showHelp {
-		screen = theme.Center(screen, helpView())
+		screen = theme.Center(screen, helpView(m.width, m.height))
 	}
 	return screen
 }
@@ -542,18 +542,34 @@ func (m Model) statusBar() string {
 	return ansi.Truncate(line, m.width, "")
 }
 
-func helpView() string {
-	var b strings.Builder
-	b.WriteString(theme.Title.Render("Keyboard shortcuts") + "\n")
-	for _, sec := range theme.HelpSections() {
-		b.WriteString("\n" + theme.Header.Render(sec.Title) + "\n")
-		for _, kb := range sec.Bindings {
-			h := kb.Help()
-			b.WriteString(lipgloss.NewStyle().Width(22).Foreground(theme.Accent).Render("  "+h.Key) + theme.Faint.Render(h.Desc) + "\n")
+func helpView(w, h int) string {
+	sections := theme.HelpSections()
+	descW := 60
+	render := func(secs []int) string {
+		var b strings.Builder
+		for n, i := range secs {
+			if n > 0 {
+				b.WriteString("\n")
+			}
+			b.WriteString(theme.Header.Render(sections[i].Title) + "\n")
+			for _, kb := range sections[i].Bindings {
+				hp := kb.Help()
+				b.WriteString(lipgloss.NewStyle().Width(20).Foreground(theme.Accent).Render("  "+hp.Key) + theme.Faint.Render(ansi.Truncate(hp.Desc, descW, "…")) + "\n")
+			}
 		}
+		return strings.TrimRight(b.String(), "\n")
 	}
-	b.WriteString("\n" + theme.Hint("esc", "close"))
-	return theme.Modal.Render(b.String())
+	all := make([]int, len(sections))
+	for i := range all {
+		all[i] = i
+	}
+	body := render(all)
+	if lipgloss.Height(body)+6 > h {
+		half := (len(sections) + 1) / 2
+		descW = max((w-4-4)/2-20, 8) // modal border+padding, column gap, key column
+		body = lipgloss.JoinHorizontal(lipgloss.Top, render(all[:half]), "    ", render(all[half:]))
+	}
+	return theme.Modal.Render(theme.Title.Render("Keyboard shortcuts") + "\n\n" + body + "\n\n" + theme.Hint("esc", "close"))
 }
 
 func firstLine(s string) string {
