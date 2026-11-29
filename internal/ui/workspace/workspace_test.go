@@ -121,3 +121,19 @@ func TestRenderSnapshot(t *testing.T) {
 		}
 	}
 }
+
+func TestSidebarHiddenByDefault(t *testing.T) {
+	m, _ := setup(t)
+	if m.showSidebar || m.sidebarWidth() != 0 || strings.Contains(m.View(), "Tables") {
+		t.Fatal("sidebar should start hidden")
+	}
+	m, _ = m.Update(tea.KeyPressMsg{Code: 'b', Mod: tea.ModCtrl})
+	if !m.showSidebar || !strings.Contains(m.View(), "Tables") {
+		t.Fatal("ctrl+b should show the sidebar")
+	}
+	m, _ = m.Update(tea.KeyPressMsg{Code: 'b', Mod: tea.ModCtrl})
+	m, _ = m.Update(tea.KeyPressMsg{Code: '1', Mod: tea.ModAlt})
+	if !m.showSidebar || m.focus != focusSidebar {
+		t.Fatal("alt+1 should reveal and focus the sidebar")
+	}
+}

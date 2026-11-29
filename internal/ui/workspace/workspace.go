@@ -79,7 +79,7 @@ func New(conn db.Conn, cfg db.ConnConfig) Model {
 	m := Model{
 		conn: conn, cfg: cfg, cat: &catalog{dialect: conn.Dialect()},
 		sidebar: sidebar.New(), editor: editor.New(), grid: grid.New(),
-		focus: focusEditor, showSidebar: true,
+		focus: focusEditor, showSidebar: false, // hidden until ctrl+b or alt+1
 	}
 	editor.LexerName = m.cat.dialect.LexerName()
 	m.editor.Complete = m.cat.complete

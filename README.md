@@ -21,7 +21,7 @@ The Help overlay (`f1`, or `?` outside the editor) is generated from `internal/u
 
 | Where   | Key | Action |
 |---------|-----|--------|
-| Global  | `ctrl+b` | toggle sidebar |
+| Global  | `ctrl+b` | show/hide the table sidebar (hidden at start) |
 |         | `f6` / `shift+tab`, `alt+1/2/3` | cycle panes / jump to a pane |
 |         | `ctrl+c` | cancel running query, otherwise quit |
 |         | `ctrl+q` | disconnect |
