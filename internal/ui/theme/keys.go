@@ -9,7 +9,7 @@ var Keys = struct {
 	Help, Disconnect, Cancel, Quit                                             key.Binding
 	Run, Complete                                                              key.Binding
 	TreeToggle, TreeFilter, TreeReload, TreeSelect                             key.Binding
-	CellEdit, RowDelete, SetNull, Commit, Undo, Discard, CopyCell              key.Binding
+	CellEdit, RowDelete, SetNull, CellNull, Commit, Undo, Discard, CopyCell    key.Binding
 }{
 	ToggleSidebar: key.NewBinding(key.WithKeys("ctrl+b"), key.WithHelp("ctrl+b", "toggle sidebar")),
 	NextPane:      key.NewBinding(key.WithKeys("f6"), key.WithHelp("f6", "next pane")),
@@ -35,10 +35,12 @@ var Keys = struct {
 	CellEdit:  key.NewBinding(key.WithKeys("e", "enter"), key.WithHelp("e / enter", "edit cell")),
 	RowDelete: key.NewBinding(key.WithKeys("d"), key.WithHelp("d", "toggle row delete")),
 	SetNull:   key.NewBinding(key.WithKeys("ctrl+n"), key.WithHelp("ctrl+n", "set NULL (while editing)")),
-	Commit:    key.NewBinding(key.WithKeys("ctrl+s"), key.WithHelp("ctrl+s", "commit staged changes")),
-	Undo:      key.NewBinding(key.WithKeys("ctrl+z"), key.WithHelp("ctrl+z", "undo last staged change")),
-	Discard:   key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc esc", "discard all staged changes")),
-	CopyCell:  key.NewBinding(key.WithKeys("y"), key.WithHelp("y", "show full cell value")),
+	// "backspace" too: the key labelled delete on Mac keyboards sends backspace.
+	CellNull: key.NewBinding(key.WithKeys("delete", "backspace"), key.WithHelp("del / backspace", "set cell to NULL")),
+	Commit:   key.NewBinding(key.WithKeys("ctrl+s"), key.WithHelp("ctrl+s", "commit staged changes")),
+	Undo:     key.NewBinding(key.WithKeys("ctrl+z"), key.WithHelp("ctrl+z", "undo last staged change")),
+	Discard:  key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc esc", "discard all staged changes")),
+	CopyCell: key.NewBinding(key.WithKeys("y"), key.WithHelp("y", "show full cell value")),
 }
 
 // HelpSections groups bindings for the help overlay.
@@ -57,7 +59,7 @@ func HelpSections() []struct {
 			key.NewBinding(key.WithHelp("ctrl+z / ctrl+y", "undo / redo")),
 			key.NewBinding(key.WithHelp("ctrl+a", "select all"))}},
 		{"Sidebar", []key.Binding{k.TreeToggle, k.TreeFilter, k.TreeReload, k.TreeSelect}},
-		{"Results", []key.Binding{k.CellEdit, k.RowDelete, k.SetNull, k.Commit, k.Undo, k.Discard, k.CopyCell,
+		{"Results", []key.Binding{k.CellEdit, k.RowDelete, k.CellNull, k.SetNull, k.Commit, k.Undo, k.Discard, k.CopyCell,
 			key.NewBinding(key.WithHelp("arrows / hjkl", "move")),
 			key.NewBinding(key.WithHelp("pgup / pgdown", "page"))}},
 	}

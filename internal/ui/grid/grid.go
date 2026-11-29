@@ -276,6 +276,8 @@ func (m Model) Update(msg tea.Msg) (Model, tea.Cmd) {
 		return m.startEdit()
 	case key.Matches(k, keys.RowDelete):
 		m.toggleDelete()
+	case key.Matches(k, keys.CellNull):
+		m.nullCell()
 	case key.Matches(k, keys.Undo):
 		m.undo()
 	case key.Matches(k, keys.Commit):
@@ -409,6 +411,29 @@ func (m *Model) stage(r, c int, v db.Value) {
 		m.edits[r][c] = v
 	}
 	m.notice = ""
+}
+
+// nullCell stages NULL for the highlighted cell.
+func (m *Model) nullCell() {
+	if len(m.res.Rows) == 0 {
+		return
+	}
+	if !m.editable() {
+		m.notice = m.readOnlyNotice()
+		return
+	}
+	if m.deletes[m.row] {
+		m.notice = theme.Warn.Render("row is marked for deletion")
+		return
+	}
+	col := m.res.Columns[m.col]
+	// Origin is set only when column metadata came from the table, so
+	// Nullable is trustworthy then.
+	if col.Origin != "" && !col.Nullable {
+		m.notice = theme.Warn.Render(col.Name + " is NOT NULL")
+		return
+	}
+	m.stage(m.row, m.col, nil)
 }
 
 func (m *Model) toggleDelete() {

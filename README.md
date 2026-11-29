@@ -30,6 +30,7 @@ The Help overlay (`f1`, or `?` outside the editor) is generated from `internal/u
 |         | `ctrl+z` / `ctrl+y`, `ctrl+a`, `shift+arrows` | undo/redo, select all, select |
 | Sidebar | `enter`, `/`, `s`, `r` | expand, filter, `SELECT *` the table, reload |
 | Results | `e`/`enter`, `d` | edit cell, toggle row delete |
+|         | `del` / `backspace` | set the highlighted cell to NULL (staged) |
 |         | `ctrl+n` (while editing) | set NULL |
 |         | `ctrl+s`, `ctrl+z`, `esc esc` | commit (shows the SQL first), undo, discard |
 |         | `y` | show the full cell value |

@@ -214,3 +214,52 @@ func TestTextEmptyStringStillPossible(t *testing.T) {
 		t.Fatalf("want '' update on touched NULL text cell, got %+v", ch)
 	}
 }
+
+func nullableGrid() Model {
+	m := New()
+	m.SetSize(80, 12)
+	m.Focus()
+	m.SetResult("select", &db.Result{
+		HasRows: true,
+		Columns: []db.Column{
+			{Name: "id", PK: true, Origin: "id", Type: "integer"},
+			{Name: "nick", Origin: "nick", Type: "text", Nullable: true},
+			{Name: "email", Origin: "email", Type: "text"}, // NOT NULL
+		},
+		Rows:   [][]db.Value{{db.Str("1"), db.Str("al"), db.Str("a@x")}},
+		Source: &db.TableRef{Schema: "public", Name: "u"}, PKIdx: []int{0},
+	})
+	return m
+}
+
+func TestDelKeySetsNull(t *testing.T) {
+	for _, code := range []rune{tea.KeyDelete, tea.KeyBackspace} {
+		m := nullableGrid()
+		m = press(m, "right")
+		m, _ = m.Update(tea.KeyPressMsg{Code: code})
+		ch := m.Changes()
+		if len(ch) != 1 || ch[0].Col.Name != "nick" || ch[0].NewValue != nil {
+			t.Fatalf("key %v: want NULL update of nick, got %+v", code, ch)
+		}
+		// pressing again on an already-NULL cell is a no-op; undo restores
+		m, _ = m.Update(tea.KeyPressMsg{Code: code})
+		m = press(m, "ctrl+z")
+		if m.Pending() != 0 {
+			t.Fatalf("key %v: undo failed, pending=%d", code, m.Pending())
+		}
+	}
+}
+
+func TestDelKeyRespectsNotNullAndReadOnly(t *testing.T) {
+	m := nullableGrid()
+	m = press(m, "right", "right")
+	m, _ = m.Update(tea.KeyPressMsg{Code: tea.KeyDelete})
+	if m.Pending() != 0 {
+		t.Fatal("NOT NULL column was nulled")
+	}
+	ro := newGrid(false)
+	ro, _ = ro.Update(tea.KeyPressMsg{Code: tea.KeyDelete})
+	if ro.Pending() != 0 {
+		t.Fatal("read-only grid accepted NULL")
+	}
+}
