@@ -1,0 +1,116 @@
+package editor
+
+import (
+	"strings"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"qsql/internal/sqlutil"
+)
+
+func typeText(m Model, s string) Model {
+	for _, r := range s {
+		var msg tea.KeyPressMsg
+		if r == '\n' {
+			msg = tea.KeyPressMsg{Code: tea.KeyEnter}
+		} else {
+			msg = tea.KeyPressMsg{Code: r, Text: string(r)}
+		}
+		m, _ = m.Update(msg)
+	}
+	return m
+}
+
+func key(m Model, code rune, mod tea.KeyMod) Model {
+	m, _ = m.Update(tea.KeyPressMsg{Code: code, Mod: mod})
+	return m
+}
+
+func newEd() Model {
+	m := New()
+	m.SetSize(60, 10)
+	m.Focus()
+	return m
+}
+
+func TestTypingUndoRedo(t *testing.T) {
+	m := typeText(newEd(), "select 1;\n  select 2")
+	if m.Value() != "select 1;\n  select 2" {
+		t.Fatalf("value = %q", m.Value())
+	}
+	if m.CurrentSQL() != "select 2" {
+		t.Fatalf("current = %q", m.CurrentSQL())
+	}
+	m = key(m, tea.KeyBackspace, 0)
+	m = key(m, 'z', tea.ModCtrl)
+	if m.Value() != "select 1;\n  select 2" {
+		t.Fatalf("after undo = %q", m.Value())
+	}
+	m = key(m, 'y', tea.ModCtrl)
+	if m.Value() != "select 1;\n  select " {
+		t.Fatalf("after redo = %q", m.Value())
+	}
+}
+
+func TestAutoIndentAndSelection(t *testing.T) {
+	m := typeText(newEd(), "  a\nb")
+	if m.Value() != "  a\n  b" {
+		t.Fatalf("indent: %q", m.Value())
+	}
+	m = key(m, tea.KeyHome, tea.ModShift) // select "b"... smart home goes to indent
+	m = typeText(m, "c")
+	if m.Value() != "  a\n  c" {
+		t.Fatalf("replace selection: %q", m.Value())
+	}
+}
+
+func TestRunMsg(t *testing.T) {
+	m := typeText(newEd(), "select 1;\nselect 2;")
+	m.cur = pos{0, 3}
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyF5})
+	if cmd == nil {
+		t.Fatal("no cmd")
+	}
+	if r := cmd().(RunMsg); r.SQL != "select 1" {
+		t.Fatalf("run sql = %q", r.SQL)
+	}
+}
+
+func TestCompletionAccept(t *testing.T) {
+	m := newEd()
+	var gotCtx sqlutil.Context
+	m.Complete = func(ctx sqlutil.Context) []Item {
+		gotCtx = ctx
+		return []Item{{Label: "users", Kind: "table"}, {Label: "user_roles", Kind: "table"}, {Label: "Orders", Insert: `"Orders"`, Kind: "table"}}
+	}
+	m = typeText(m, "select * from us")
+	if m.comp == nil || gotCtx.Kind != sqlutil.CompleteTables {
+		t.Fatalf("completion not open: %+v", gotCtx)
+	}
+	m = key(m, tea.KeyTab, 0)
+	if m.Value() != "select * from users" {
+		t.Fatalf("accepted = %q", m.Value())
+	}
+	m = typeText(m, " join ord")
+	m = key(m, tea.KeyTab, 0)
+	if !strings.HasSuffix(m.Value(), `join "Orders"`) {
+		t.Fatalf("quoted insert = %q", m.Value())
+	}
+	// enter on an auto-opened popup inserts a newline instead
+	m = typeText(m, " us")
+	m = key(m, tea.KeyEnter, 0)
+	if !strings.HasSuffix(m.Value(), " us\n") {
+		t.Fatalf("enter = %q", m.Value())
+	}
+}
+
+func TestViewRenders(t *testing.T) {
+	m := typeText(newEd(), "select 'x' -- hi\nfrom t where a = 1")
+	v := m.View()
+	if strings.Count(v, "\n") != 9 {
+		t.Fatalf("expected 10 lines, got %d", strings.Count(v, "\n")+1)
+	}
+	m.SetSize(3, 1)
+	_ = m.View()
+}
