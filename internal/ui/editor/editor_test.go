@@ -98,11 +98,16 @@ func TestCompletionAccept(t *testing.T) {
 	if !strings.HasSuffix(m.Value(), `join "Orders"`) {
 		t.Fatalf("quoted insert = %q", m.Value())
 	}
-	// enter on an auto-opened popup inserts a newline instead
-	m = typeText(m, " us")
+	// enter also accepts, including on an auto-opened popup
+	m = typeText(m, " join us")
 	m = key(m, tea.KeyEnter, 0)
-	if !strings.HasSuffix(m.Value(), " us\n") {
+	if !strings.HasSuffix(m.Value(), " join users") || m.comp != nil {
 		t.Fatalf("enter = %q", m.Value())
+	}
+	// with the popup dismissed, enter inserts a newline
+	m = key(m, tea.KeyEnter, 0)
+	if !strings.HasSuffix(m.Value(), " join users\n") {
+		t.Fatalf("newline = %q", m.Value())
 	}
 }
 

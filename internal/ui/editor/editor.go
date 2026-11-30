@@ -351,15 +351,9 @@ func (m Model) handleKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		case "down", "ctrl+n":
 			m.comp.move(1)
 			return m, nil
-		case "tab":
+		case "tab", "enter":
 			m.acceptCompletion()
 			return m, nil
-		case "enter":
-			if m.comp.explicit {
-				m.acceptCompletion()
-				return m, nil
-			}
-			m.comp = nil
 		case "esc":
 			m.comp = nil
 			return m, nil
