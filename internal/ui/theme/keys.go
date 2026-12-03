@@ -56,6 +56,7 @@ func HelpSections() []struct {
 		{"Global", []key.Binding{k.ToggleSidebar, k.NextPane, k.PrevPane, k.FocusSidebar, k.FocusEditor, k.FocusResults, k.Help, k.Disconnect, k.Cancel}},
 		{"Editor", []key.Binding{k.Run, k.Complete,
 			key.NewBinding(key.WithHelp("shift+arrows", "select text")),
+			key.NewBinding(key.WithHelp("ctrl+bksp / ctrl+del", "delete word left / right")),
 			key.NewBinding(key.WithHelp("ctrl+z / ctrl+y", "undo / redo")),
 			key.NewBinding(key.WithHelp("ctrl+a", "select all"))}},
 		{"Sidebar", []key.Binding{k.TreeToggle, k.TreeFilter, k.TreeReload, k.TreeSelect}},

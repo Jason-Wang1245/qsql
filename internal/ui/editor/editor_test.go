@@ -167,3 +167,36 @@ func TestCtrlEnterRuns(t *testing.T) {
 		t.Fatalf("ctrl+enter changed buffer or left popup open: %q", m.Value())
 	}
 }
+
+func TestWordDelete(t *testing.T) {
+	cases := []struct {
+		name string
+		code rune
+		mod  tea.KeyMod
+		home bool // move cursor to line start first
+		want string
+	}{
+		{"ctrl+backspace", tea.KeyBackspace, tea.ModCtrl, false, "select foo_bar from "},
+		{"ctrl+h (legacy ctrl+backspace)", 'h', tea.ModCtrl, false, "select foo_bar from "},
+		{"alt+backspace", tea.KeyBackspace, tea.ModAlt, false, "select foo_bar from "},
+		{"ctrl+delete", tea.KeyDelete, tea.ModCtrl, true, " foo_bar from t1"},
+		{"alt+delete", tea.KeyDelete, tea.ModAlt, true, " foo_bar from t1"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			m := typeText(newEd(), "select foo_bar from t1")
+			m.comp = nil
+			if c.home {
+				m = key(m, tea.KeyHome, 0)
+			}
+			m = key(m, c.code, c.mod)
+			if m.Value() != c.want {
+				t.Fatalf("got %q, want %q", m.Value(), c.want)
+			}
+			m = key(m, 'z', tea.ModCtrl)
+			if m.Value() != "select foo_bar from t1" {
+				t.Fatalf("undo: %q", m.Value())
+			}
+		})
+	}
+}

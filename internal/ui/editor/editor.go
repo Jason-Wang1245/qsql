@@ -390,13 +390,26 @@ func (m Model) handleKey(k tea.KeyPressMsg) (Model, tea.Cmd) {
 		m.backspace()
 		m.refreshCompletion()
 		return m, nil
-	case "alt+backspace", "ctrl+w":
+	// Delete word left. Most terminals send ctrl+backspace as ^H, which
+	// arrives as ctrl+h; kitty-protocol terminals report ctrl+backspace.
+	case "ctrl+backspace", "ctrl+h", "alt+backspace", "ctrl+w":
 		m.checkpoint("delete")
-		if m.anchor == nil {
+		if _, _, ok := m.selection(); !ok {
 			a := m.wordLeft(m.cur)
 			m.anchor = &a
 		}
 		m.backspace()
+		m.comp = nil
+		return m, nil
+	// Delete word right.
+	case "ctrl+delete", "alt+delete", "alt+d":
+		m.checkpoint("delete")
+		if _, _, ok := m.selection(); !ok {
+			a := m.wordRight(m.cur)
+			m.anchor = &a
+		}
+		m.deleteForward()
+		m.comp = nil
 		return m, nil
 	case "delete":
 		m.checkpoint("delete")
